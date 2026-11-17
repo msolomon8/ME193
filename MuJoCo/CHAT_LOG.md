@@ -102,6 +102,22 @@ Video of the trained policy (`results/policy_walk.mp4`): **0.37 m in 10 s, withi
 So the real robot walks straight without flipping, while the simulated one flips. That is the main sim-vs-real gap to
 close next (speed and torque first, then beam angle, mass and friction; see `README.md`).
 
+### 12. Faster video, and a policy for the real robot
+
+> Do you think I needed to create a real life policy to match this simulation? I just had the LEGO walk on its own and
+> it looked similar. I also need the video to go 2 times faster.
+
+`results/policy_walk_2x.mp4` is the policy video at double speed. On the question: deploying the trained network isn't
+required, but be careful comparing. The real robot at constant speed walks; the simulated robot at constant speed flips;
+only the simulated *policy* walks. Measure distance and sideways drift over 10 s on the real robot to compare numbers.
+
+> I want you to write a similar policy to simulation that I can just put on the car. It is not going as reliably in a
+> straight line.
+
+`real_robot/walk_straight.py`: a closed-loop controller using the Double Motor's own yaw (heading) and a dead-reckoned
+sideways drift, setting both leg speeds 20 times a second, like the simulated policy. It learns the steering direction
+with a short spin, logs every run to CSV, and has `--open-loop` for comparison and `--fake` for testing without the robot.
+
 ### 11. Committed and pushed
 
 Everything above went to the `mujoco` branch on GitHub so Mia's partner can use it: the edited task, the imported robot,

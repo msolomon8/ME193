@@ -13,7 +13,7 @@
 | | What happens | Video |
 |---|---|---|
 | Hand plan (`drive.py`: both motors at 8 rad/s, then spin, then curve) | The 63 mm beams lever the body over: upside down 54% of the time, gets nowhere | [`hand_plan_tumbles.mp4`](mujoco-hpc/09_onshape_robot/results/hand_plan_tumbles.mp4) |
-| Trained policy (mjlab, 4096 robots, 1000 iterations, about 8 min on a GPU) | Walks 0.37 m in 10 s, stays within 2 cm of the line, heading rocks about ±15°, never tips | [`policy_walk.mp4`](mujoco-hpc/09_onshape_robot/results/policy_walk.mp4) |
+| Trained policy (mjlab, 4096 robots, 1000 iterations, about 8 min on a GPU) | Walks 0.37 m in 10 s, stays within 2 cm of the line, heading rocks about ±15°, never tips | [`policy_walk.mp4`](mujoco-hpc/09_onshape_robot/results/policy_walk.mp4), 2× speed: [`policy_walk_2x.mp4`](mujoco-hpc/09_onshape_robot/results/policy_walk_2x.mp4) |
 
 Second-by-second position of the trained policy: [`policy_walk_table.txt`](mujoco-hpc/09_onshape_robot/results/policy_walk_table.txt).
 
@@ -66,6 +66,29 @@ On your laptop, in `MuJoCo/mujoco-hpc/`:
    `--env.scene.num-envs 4096 --agent.max-iterations 1000` and `--time 00:20:00`.
 4. Video of a policy: the `make_video.py` command in the same README. The committed policy is
    `09_onshape_robot/results/model_999.pt`.
+
+## Walking the real robot straight
+
+[`real_robot/walk_straight.py`](real_robot/walk_straight.py) is the real-robot version of the drive-straight policy.
+It runs on the laptop and talks to the LEGO Double Motor over Bluetooth (through `lelib.py`, like Robot Sumo). Twenty
+times a second it reads the motor's built-in yaw, estimates the sideways drift from the heading and walking speed, and
+sets the two leg speeds to steer back. That's the same information and the same goal (`face_forward`, `stay_on_line`)
+as the simulated policy. It's a hand-tuned rule, not the neural network: the network also needs body speeds the LEGO
+motor can't measure.
+
+From the `ME193` folder, Bluetooth on, robot still while it connects:
+
+```
+le-venv/bin/python MuJoCo/real_robot/walk_straight.py              # steer straight for 10 s
+le-venv/bin/python MuJoCo/real_robot/walk_straight.py --open-loop  # same speed, no steering, to compare
+le-venv/bin/python MuJoCo/real_robot/walk_straight.py --fake       # test without the robot
+```
+
+It first spins briefly left and back to learn which way the legs steer (so the motor can be mounted either way;
+`--flip` if it ever guesses wrong). Each run saves a CSV in `real_robot/logs/` and prints a once-a-second table to
+compare with the simulation's `policy_walk_table.txt`. Gains (`KP`, `KD`, `K_LINE`) and speeds are at the top of the
+file. On the pretend robot it holds the heading near 0° and drift within 3 mm, against 8° to 19° off and 3 to 6 cm of
+drift without steering. On the real robot it has not been tested yet.
 
 ## Sim vs. real: the big gap so far
 
