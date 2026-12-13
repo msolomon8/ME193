@@ -1,0 +1,77 @@
+{
+ "test_accuracy": 0.9207,
+ "n_test": 25500,
+ "n_train": 204000,
+ "classes": [
+  "apple",
+  "cat",
+  "cloud",
+  "dog",
+  "envelope",
+  "fish",
+  "flower",
+  "house",
+  "ice cream",
+  "lightning",
+  "moon",
+  "mountain",
+  "smiley face",
+  "star",
+  "sun",
+  "tree",
+  "umbrella"
+ ],
+ "per_class": {
+  "apple": 0.962,
+  "cat": 0.81,
+  "cloud": 0.911,
+  "dog": 0.846,
+  "envelope": 0.967,
+  "fish": 0.92,
+  "flower": 0.908,
+  "house": 0.976,
+  "ice cream": 0.956,
+  "lightning": 0.883,
+  "moon": 0.867,
+  "mountain": 0.956,
+  "smiley face": 0.953,
+  "star": 0.936,
+  "sun": 0.952,
+  "tree": 0.899,
+  "umbrella": 0.951
+ },
+ "confused": [
+  [
+   "cat",
+   "dog",
+   206
+  ],
+  [
+   "dog",
+   "cat",
+   108
+  ],
+  [
+   "tree",
+   "flower",
+   76
+  ],
+  [
+   "moon",
+   "smiley face",
+   65
+  ],
+  [
+   "cloud",
+   "dog",
+   48
+  ],
+  [
+   "lightning",
+   "dog",
+   39
+  ]
+ ],
+ "epochs": 6,
+ "params": 99345
+}

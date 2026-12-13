@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Doodle Arm Console</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#222; --mute:#777; --line:#ddd8cc; --accent:#2f6fde; --stop:#d93b3b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.4 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); background:var(--card); }
+  h1 { font-size:18px; margin:0; }
+  .pill { padding:3px 10px; border-radius:99px; font-size:13px; background:#eee; color:#555; }
+  .pill.on { background:#dff3e3; color:#1b7a34; } .pill.off { background:#fbe2e2; color:#a12a2a; }
+  #doing { color:var(--mute); font-size:14px; }
+  main { display:grid; grid-template-columns: 1fr 360px; gap:16px; padding:16px 20px; height:calc(100vh - 58px); }
+  #left { display:flex; flex-direction:column; min-height:0; }
+  #log { flex:1; overflow-y:auto; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  .msg { margin:6px 0; padding:8px 11px; border-radius:10px; max-width:85%; white-space:pre-wrap; word-wrap:break-word; }
+  .me { background:var(--accent); color:#fff; margin-left:auto; }
+  .me.dbg { background:#6b5bd6; }
+  .bot { background:#efece4; }
+  .plan { background:none; color:var(--mute); font:12px ui-monospace, Menlo, monospace; padding:2px 11px; }
+  .sys { background:none; color:var(--mute); font-size:12px; text-align:center; max-width:100%; }
+  .t { font-size:11px; opacity:.6; margin-left:6px; }
+  form { display:flex; gap:8px; margin-top:10px; }
+  #cmd { flex:1; padding:11px 13px; font-size:15px; border:1px solid var(--line); border-radius:10px; }
+  button { padding:9px 13px; font-size:14px; border:1px solid var(--line); border-radius:9px; background:var(--card); cursor:pointer; }
+  button:hover { border-color:#aaa; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  #stop { background:var(--stop); color:#fff; border-color:var(--stop); font-weight:600; width:100%; padding:12px; font-size:16px; }
+  aside { overflow-y:auto; }
+  aside h2 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--mute); margin:16px 0 6px; }
+  .grid { display:flex; flex-wrap:wrap; gap:6px; }
+  .grid button { font-size:13px; padding:6px 9px; }
+  .dbgbtn { border-color:#c9c1f2; }
+  label { font-size:13px; color:var(--mute); display:flex; align-items:center; gap:6px; margin-top:8px; }
+  #camimg { width:100%; border-radius:8px; border:1px solid var(--line); background:#222; display:none; }
+  #camnone { font-size:12px; color:var(--mute); padding:18px 8px; text-align:center; border:1px dashed var(--line); border-radius:8px; }
+  .hint { font-size:12px; color:var(--mute); margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>✏️ Doodle Arm</h1>
+  <span id="conn" class="pill">connecting…</span>
+  <span id="board" class="pill">board: ?</span>
+  <span id="doing"></span>
+</header>
+<main>
+  <section id="left">
+    <div id="log"></div>
+    <form id="f">
+      <input id="cmd" autocomplete="off" placeholder='Type a command, e.g.  Type "Hi" on the LED matrix and tell me when you are done' autofocus>
+      <button class="primary">Send</button>
+    </form>
+    <label><input type="checkbox" id="dbg"> send as calibration command (debug topic, no LLM)</label>
+  </section>
+  <aside>
+    <button id="stop">■ STOP (servos go limp)</button>
+
+    <h2>Camera</h2>
+    <img id="camimg" alt="camera view">
+    <div id="camnone">No photo yet. Press “take photo”.<br>Green = card windows it found, red = robot's drawing area, blue = your card.</div>
+    <div class="grid" style="margin-top:6px">
+      <button class="dbgbtn" data-d="snap">📷 take photo</button>
+      <span id="camtime" class="hint"></span>
+    </div>
+
+    <h2>Assignment tests</h2>
+    <div class="grid">
+      <button data-c='Type "Hi" on the LED matrix and then send back on MQTT on topic fred message "I am done"'>Type “Hi” → I am done</button>
+      <button data-c="/status">/status</button>
+      <button data-c="What is your yaw?">What is your yaw?</button>
+      <button data-c="What can you do?">What can you do?</button>
+      <button data-c="What is the capital of France?">Out-of-domain question</button>
+    </div>
+
+    <h2>Draw</h2>
+    <div class="grid">
+      <button data-c="Draw a house">house</button>
+      <button data-c="Draw a cat">cat</button>
+      <button data-c="Draw a star">star</button>
+      <button data-c="Draw a heart">heart</button>
+      <button data-c="Draw a fish">fish</button>
+      <button data-c="Draw a tree">tree</button>
+      <button data-c="Draw anything you want">random (secret)</button>
+      <button data-c="Draw a cat and check it">draw + check (camera)</button>
+      <button data-c="Guess what I drew">guess my drawing (camera)</button>
+    </div>
+
+    <h2>Recalibrate (pen → card center)</h2>
+    <div class="grid">
+      <button class="dbgbtn" data-d="middle">1. middle</button>
+      <button class="dbgbtn" data-d="up">↑ up 2mm</button>
+      <button class="dbgbtn" data-d="down">↓ down 2mm</button>
+      <button class="dbgbtn" data-d="left">← left 2mm</button>
+      <button class="dbgbtn" data-d="right">→ right 2mm</button>
+      <button class="dbgbtn" data-d="here">2. here = center</button>
+    </div>
+    <div class="hint">Press middle, nudge until the pen tip is on the card's exact center, then press here.</div>
+
+    <h2>Calibration (no LLM)</h2>
+    <div class="grid">
+      <button class="dbgbtn" data-d="center">center (mount pose)</button>
+      <button class="dbgbtn" data-d="middle">middle of card</button>
+      <button class="dbgbtn" data-d="park">park</button>
+      <button class="dbgbtn" data-d="square">square</button>
+      <button class="dbgbtn" data-d="relax">relax</button>
+      <button class="dbgbtn" data-d="imu_zero">imu_zero</button>
+      <button class="dbgbtn" data-d="help">help</button>
+    </div>
+    <div class="hint">Tune: <code>cal shoulder 118</code> (pen right of center → lower it). Also: <code>angles 90 90</code>, <code>pulse 1500 1500</code> with the checkbox ticked.<br>
+      ↑/↓ in the box scrolls through past commands.</div>
+  </aside>
+</main>
+
+<script>
+const NAME = "mia", BASE = `ME193/q/${NAME}`;
+const CMD = BASE + "/cmd", DEBUG = BASE + "/debug";
+const $ = id => document.getElementById(id);
+const log = $("log");
+
+function add(text, cls) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.textContent = text;
+  if (!cls.includes("sys")) {
+    const t = document.createElement("span");
+    t.className = "t"; t.textContent = new Date().toLocaleTimeString();
+    d.appendChild(t);
+  }
+  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  log.appendChild(d);
+  if (atBottom || cls.startsWith("me")) log.scrollTop = log.scrollHeight;
+}
+
+// Two brokers: test.mosquitto.org (the assignment's) and broker.hivemq.com (backup when mosquitto is down).
+// Commands go to every connected broker; the board ignores the duplicate. Replies are de-duplicated here.
+const BROKERS = [
+  { name: "mosquitto", url: "wss://test.mosquitto.org:8081/mqtt" },
+  { name: "hivemq",    url: "wss://broker.hivemq.com:8884/mqtt" },
+];
+const clients = BROKERS.map(b => {
+  const c = mqtt.connect(b.url, { reconnectPeriod: 3000, connectTimeout: 8000 });
+  c.brokerName = b.name;
+  c.on("connect", () => { c.subscribe([BASE, BASE + "/status", BASE + "/plan", BASE + "/cam"]); showConn(); });
+  ["reconnect", "offline", "close"].forEach(ev => c.on(ev, showConn));
+  c.on("message", (topic, payload) => topic === BASE + "/cam" ? showCam(payload) : onMsg(c.brokerName, topic, payload.toString()));
+  return c;
+});
+let camUrl = null, camAt = 0;
+function showCam(bytes) {                       // JPEG from the board (both brokers send it: keep the first)
+  if (Date.now() - camAt < 3000) return;
+  camAt = Date.now();
+  if (camUrl) URL.revokeObjectURL(camUrl);
+  camUrl = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
+  $("camimg").src = camUrl; $("camimg").style.display = "block"; $("camnone").style.display = "none";
+  $("camtime").textContent = "photo at " + new Date().toLocaleTimeString();
+}
+$("camimg").onclick = () => camUrl && window.open(camUrl);   // click = full size
+function showConn() {
+  const up = clients.filter(c => c.connected).map(c => c.brokerName);
+  $("conn").textContent = up.length ? "MQTT: " + up.join(" + ") : "MQTT connecting…";
+  $("conn").className = "pill " + (up.length ? "on" : "off");
+}
+
+const seen = new Map();       // topic|text -> time, to drop the copy that arrives via the other broker
+const boardStatus = {};       // broker -> {text, time}
+function onMsg(broker, topic, text) {
+  if (topic === BASE + "/status") {
+    boardStatus[broker] = { text, time: Date.now() };
+    showBoard();
+    return;
+  }
+  const key = topic + "|" + text, now = Date.now();
+  if (now - (seen.get(key) || 0) < 5000) return;
+  seen.set(key, now);
+  if (topic === BASE + "/plan") add("plan: " + text, "plan");
+  else add(text, "bot");
+}
+function showBoard() {
+  // online if any broker's latest status is not "offline" (a dead broker can keep a stale "offline")
+  const live = Object.values(boardStatus).filter(s => !/^offline/i.test(s.text)).sort((a, b) => b.time - a.time);
+  const on = live.length > 0;
+  $("board").textContent = on ? "board: online" : "board: offline";
+  $("board").className = "pill " + (on ? "on" : "off");
+  $("doing").textContent = on ? live[0].text : "";
+}
+
+const history = []; let hi = 0;
+function send(text, debug) {
+  text = text.trim(); if (!text) return;
+  const up = clients.filter(c => c.connected);
+  if (!up.length) { add("Not connected to MQTT yet, try again in a second.", "sys"); return; }
+  up.forEach(c => c.publish(debug ? DEBUG : CMD, text));
+  add((debug ? "[calibration] " : "") + text, debug ? "me dbg" : "me");
+  history.push(text); hi = history.length;
+}
+
+$("f").onsubmit = e => { e.preventDefault(); send($("cmd").value, $("dbg").checked); $("cmd").value = ""; };
+$("cmd").onkeydown = e => {
+  if (e.key === "ArrowUp" && hi > 0) { $("cmd").value = history[--hi]; e.preventDefault(); }
+  if (e.key === "ArrowDown") { hi = Math.min(hi + 1, history.length); $("cmd").value = history[hi] ?? ""; e.preventDefault(); }
+};
+$("stop").onclick = () => { send("stop", false); send("relax", true); };   // relax = servos limp, works mid-hold too
+document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => send(b.dataset.c, false));
+document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => send(b.dataset.d, true));
+add(`Commands go to ${CMD}, replies come from ${BASE}`, "sys");
+</script>
+</body>
+</html>

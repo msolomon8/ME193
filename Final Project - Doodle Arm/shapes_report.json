@@ -1,0 +1,108 @@
+{
+ "apple": {
+  "points": 29,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 9.3
+ },
+ "cat": {
+  "points": 28,
+  "joining_line_ratio": 0.03,
+  "cnn_prob_single_line": 0.96,
+  "draw_seconds": 7.3
+ },
+ "cloud": {
+  "points": 37,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 8.4
+ },
+ "dog": {
+  "points": 59,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 11.3
+ },
+ "envelope": {
+  "points": 24,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 12.8
+ },
+ "fish": {
+  "points": 24,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 13.8
+ },
+ "flower": {
+  "points": 73,
+  "joining_line_ratio": 0.01,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 12.0
+ },
+ "house": {
+  "points": 10,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 6.2
+ },
+ "ice cream": {
+  "points": 31,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 0.99,
+  "draw_seconds": 6.5
+ },
+ "lightning": {
+  "points": 10,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 4.8
+ },
+ "moon": {
+  "points": 20,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 7.8
+ },
+ "mountain": {
+  "points": 14,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 5.9
+ },
+ "smiley face": {
+  "points": 46,
+  "joining_line_ratio": 0.09,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 14.5
+ },
+ "star": {
+  "points": 22,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 7.3
+ },
+ "sun": {
+  "points": 45,
+  "joining_line_ratio": 0.05,
+  "cnn_prob_single_line": 0.99,
+  "draw_seconds": 18.1
+ },
+ "tree": {
+  "points": 36,
+  "joining_line_ratio": 0.01,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 7.0
+ },
+ "umbrella": {
+  "points": 59,
+  "joining_line_ratio": 0.0,
+  "cnn_prob_single_line": 1.0,
+  "draw_seconds": 9.0
+ },
+ "heart": {
+  "points": 121,
+  "draw_seconds": 6.9
+ }
+}
