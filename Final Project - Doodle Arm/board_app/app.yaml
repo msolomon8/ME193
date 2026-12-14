@@ -1,0 +1,12 @@
+name: Doodle Arm
+description: ME193 final. A 2-DOF drawing arm with an on-board LLM (llama.cpp). Takes commands on MQTT ME193/q/mia/cmd (ws://test.mosquitto.org:8080), draws, writes on the LED matrix, checks drawings with the camera + a CNN, reads the IMU, and replies on ME193/q/mia. /status works any time.
+ports: []
+bricks:
+  - arduino:llm:
+      model: llamacpp:Qwen3.5-0.8B-Q4_0
+icon: ✏️
+profiles:
+  default:
+    platforms:
+      - platform: arduino:zephyr
+default_profile: default
